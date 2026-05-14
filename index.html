@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SSP SQL Helper (Static)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f3f7fb;
+      --panel: #ffffff;
+      --ink: #1f2b3a;
+      --muted: #5a6b7d;
+      --line: #dbe5ef;
+      --accent: #0f766e;
+      --accent-2: #115e59;
+      --warn: #b45309;
+      --err: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(1000px 500px at 90% -30%, #d1fae5 0%, transparent 60%), var(--bg);
+      color: var(--ink);
+      font-family: "Manrope", sans-serif;
+    }
+    .wrap {
+      max-width: 1100px;
+      margin: 26px auto;
+      padding: 0 14px;
+    }
+    .hero {
+      background: linear-gradient(120deg, #0f766e, #134e4a);
+      color: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: 1.4rem;
+    }
+    .hero p {
+      margin: 0;
+      opacity: 0.95;
+      font-size: 0.95rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+    label {
+      display: block;
+      margin: 10px 0 6px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    input[type="text"], select, input[type="file"], textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font: inherit;
+      background: #fff;
+    }
+    .btnrow {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      background: #e7edf4;
+      color: var(--ink);
+    }
+    .primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .primary:hover { background: var(--accent-2); }
+    .small {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .sheetbox {
+      max-height: 260px;
+      overflow: auto;
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      background: #fcfeff;
+    }
+    .sheetitem {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 5px 0;
+      font-size: 0.9rem;
+    }
+    .msg {
+      margin-top: 10px;
+      padding: 9px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .msg.warn { background: #fff7ed; color: var(--warn); border: 1px solid #fed7aa; }
+    .msg.err { background: #fef2f2; color: var(--err); border: 1px solid #fecaca; }
+    .msg.ok { background: #ecfdf5; color: #166534; border: 1px solid #bbf7d0; }
+    textarea {
+      min-height: 280px;
+      resize: vertical;
+      font-family: Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.35;
+    }
+    .pill {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 0.8rem;
+      margin-right: 4px;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>SSP SQL Helper (Simple HTML)</h1>
+      <p>Free static page for team use. Upload Excel and SQL, select sheets, and generate a combined SQL script in-browser.</p>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Inputs</h2>
+
+        <label for="domain">Domain</label>
+        <select id="domain">
+          <option>Client</option>
+          <option>Policies</option>
+          <option>Payments</option>
+          <option>Loans</option>
+          <option>LPI</option>
+          <option>Deficiencies</option>
+          <option>Policy Intake</option>
+          <option>Policy Intake MSP</option>
+          <option>Letters</option>
+          <option>Work Force Management</option>
+          <option>Client Giveback</option>
+        </select>
+
+        <label for="portfolioId">Portfolio ID</label>
+        <input id="portfolioId" type="text" placeholder="e.g. 59" />
+
+        <label for="excelFile">Requirement Excel</label>
+        <input id="excelFile" type="file" accept=".xlsx,.xlsm" />
+
+        <label for="sqlFile">Reference SQL</label>
+        <input id="sqlFile" type="file" accept=".sql,.txt" />
+
+        <label>Sheets</label>
+        <div class="sheetbox" id="sheetContainer">
+          <div class="small">Upload an Excel file to load sheets.</div>
+        </div>
+        <div class="btnrow">
+          <button id="selectAll" type="button">Select all</button>
+          <button id="clearAll" type="button">Clear all</button>
+        </div>
+
+        <div class="btnrow">
+          <button class="primary" id="generateBtn" type="button">Generate SQL</button>
+          <button id="downloadBtn" type="button">Download .sql</button>
+        </div>
+
+        <div class="msg warn" id="warn"></div>
+        <div class="msg err" id="err"></div>
+        <div class="msg ok" id="ok"></div>
+
+        <p class="small">
+          Note: This is a lightweight static page. It is shareable for free (email, Teams, SharePoint, GitHub Pages).
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Output SQL</h2>
+        <div id="sheetPills" style="margin-bottom:8px;"></div>
+        <textarea id="sqlOut" placeholder="Generated SQL appears here..."></textarea>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const excelFile = document.getElementById("excelFile");
+    const sqlFile = document.getElementById("sqlFile");
+    const domain = document.getElementById("domain");
+    const portfolioId = document.getElementById("portfolioId");
+    const sheetContainer = document.getElementById("sheetContainer");
+    const sheetPills = document.getElementById("sheetPills");
+    const sqlOut = document.getElementById("sqlOut");
+    const generateBtn = document.getElementById("generateBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const selectAllBtn = document.getElementById("selectAll");
+    const clearAllBtn = document.getElementById("clearAll");
+    const warn = document.getElementById("warn");
+    const err = document.getElementById("err");
+    const ok = document.getElementById("ok");
+
+    let workbook = null;
+    let referenceSql = "";
+
+    function clearMsg() {
+      [warn, err, ok].forEach(el => {
+        el.style.display = "none";
+        el.textContent = "";
+      });
+    }
+    function showMsg(el, text) {
+      clearMsg();
+      el.textContent = text;
+      el.style.display = "block";
+    }
+
+    function inferDomainFromName(fileName) {
+      if (!fileName) return;
+      const flat = fileName.toLowerCase().replace(/\s+/g, "");
+      [...domain.options].forEach((opt, i) => {
+        if (flat.includes(opt.value.toLowerCase().replace(/\s+/g, ""))) {
+          domain.selectedIndex = i;
+        }
+      });
+    }
+
+    function selectedSheets() {
+      const checks = [...document.querySelectorAll("input.sheet-check")];
+      return checks.filter(c => c.checked).map(c => c.value);
+    }
+
+    function renderSheetList(names) {
+      if (!names.length) {
+        sheetContainer.innerHTML = '<div class="small">No sheets found in workbook.</div>';
+        return;
+      }
+      sheetContainer.innerHTML = names.map(name => (
+        `<label class="sheetitem"><input class="sheet-check" type="checkbox" value="${name}" checked /> ${name}</label>`
+      )).join("");
+      renderPills();
+
+      [...document.querySelectorAll("input.sheet-check")].forEach(c => {
+        c.addEventListener("change", renderPills);
+      });
+    }
+
+    function renderPills() {
+      const sheets = selectedSheets();
+      sheetPills.innerHTML = sheets.map(s => `<span class="pill">${s}</span>`).join("");
+    }
+
+    async function readText(file) {
+      return await file.text();
+    }
+
+    async function readWorkbook(file) {
+      const buf = await file.arrayBuffer();
+      return XLSX.read(buf, { type: "array" });
+    }
+
+    function buildSqlTemplate(domainName, pid, sheets, refSql) {
+      const safeRef = (refSql || "").trim();
+      const sheetComment = sheets.length ? sheets.join(", ") : "None";
+
+      return [
+        "USE SSPConfiguration;",
+        "GO",
+        "",
+        `DECLARE @PortfolioId INT = ${pid};`,
+        `DECLARE @DomainName VARCHAR(100) = '${domainName.replace(/'/g, "''")}';`,
+        `DECLARE @CreateBy VARCHAR(100) = '${domainName.replace(/'/g, "''")}';`,
+        "DECLARE @CreateDate DATETIME = GETUTCDATE();",
+        "",
+        `-- Selected Excel sheets: ${sheetComment}`,
+        "-- Reference SQL (uploaded by user) is appended below for team review/use.",
+        "",
+        safeRef || "-- No reference SQL content uploaded.",
+        "",
+        "GO",
+        ""
+      ].join("\n");
+    }
+
+    excelFile.addEventListener("change", async (e) => {
+      clearMsg();
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        workbook = await readWorkbook(file);
+        renderSheetList(workbook.SheetNames || []);
+        inferDomainFromName(file.name);
+        showMsg(ok, `Loaded Excel with ${workbook.SheetNames.length} sheet(s).`);
+      } catch (e2) {
+        workbook = null;
+        sheetContainer.innerHTML = '<div class="small">Upload an Excel file to load sheets.</div>';
+        showMsg(err, "Could not read the Excel file.");
+      }
+    });
+
+    sqlFile.addEventListener("change", async (e) => {
+      clearMsg();
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        referenceSql = await readText(file);
+        showMsg(ok, "Reference SQL loaded.");
+      } catch (e2) {
+        referenceSql = "";
+        showMsg(err, "Could not read the SQL file.");
+      }
+    });
+
+    selectAllBtn.addEventListener("click", () => {
+      [...document.querySelectorAll("input.sheet-check")].forEach(c => c.checked = true);
+      renderPills();
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      [...document.querySelectorAll("input.sheet-check")].forEach(c => c.checked = false);
+      renderPills();
+    });
+
+    generateBtn.addEventListener("click", () => {
+      clearMsg();
+      const pid = portfolioId.value.trim();
+      const sheets = selectedSheets();
+
+      if (!/^\d+$/.test(pid)) {
+        showMsg(warn, "Portfolio ID must be numeric.");
+        return;
+      }
+      if (!workbook) {
+        showMsg(warn, "Upload a requirement Excel file.");
+        return;
+      }
+      if (!referenceSql.trim()) {
+        showMsg(warn, "Upload a reference SQL file.");
+        return;
+      }
+      if (!sheets.length) {
+        showMsg(warn, "Select at least one sheet.");
+        return;
+      }
+
+      sqlOut.value = buildSqlTemplate(domain.value, pid, sheets, referenceSql);
+      showMsg(ok, "SQL generated. You can copy or download it.");
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      clearMsg();
+      const text = sqlOut.value.trim();
+      if (!text) {
+        showMsg(warn, "Generate SQL first.");
+        return;
+      }
+      const pid = portfolioId.value.trim() || "Portfolio";
+      const fileName = `${pid}_${domain.value.replace(/\s+/g, "_")}_Config.sql`;
+      const blob = new Blob([text], { type: "text/sql;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+      showMsg(ok, `Downloaded ${fileName}`);
+    });
+  </script>
+</body>
+</html>
